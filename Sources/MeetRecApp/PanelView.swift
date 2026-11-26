@@ -134,6 +134,8 @@ struct PanelView: View {
             if let hint = model.summaryHint {
                 WarningText(text: hint)
             }
+            Toggle("Предлагать запись при звонке", isOn: Binding(get: { model.callDetection }, set: { model.setCallDetection($0) }))
+                .toggleStyle(.checkbox)
             HStack {
                 Toggle("Автообновление", isOn: Binding(get: { model.autoUpdate }, set: { model.setAutoUpdate($0) }))
                     .toggleStyle(.checkbox)

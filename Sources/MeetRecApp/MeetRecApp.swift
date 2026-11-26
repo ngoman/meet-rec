@@ -174,7 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         appModel?.editingID = nil
         appModel?.updateTick()
         guard appModel?.isPickingFolder != true, appModel?.isConfirmingQuit != true, NSApp.modalWindow == nil,
-              !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeKey }) else { return }
+              !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeKey && !($0 is PromptWindow) }) else { return }
         NSApp.hide(nil)
     }
 }

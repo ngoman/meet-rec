@@ -13,7 +13,7 @@ struct Meeting: Identifiable, Equatable {
 @MainActor
 final class AppModel: ObservableObject {
     @Published var title = ""
-    @Published var isRecording = false
+    @Published var isRecording = false { didSet { callWatcher?.recordingChanged() } }
     @Published var isBusy = false
     @Published var elapsed: TimeInterval = 0
     @Published var systemDB: Float = -120
@@ -34,6 +34,7 @@ final class AppModel: ObservableObject {
     @Published var summaryHint: String?
     @Published var speakers: String
     @Published var autoUpdate: Bool
+    @Published var callDetection: Bool
     @Published var updateAvailable: String?
     @Published var updateStatus: String?
     @Published var updateNote: String?
@@ -51,6 +52,7 @@ final class AppModel: ObservableObject {
     private var worker: Task<Void, Never>?
     private var timer: Timer?
     private var server: ControlServer?
+    private var callWatcher: CallWatcher?
     private var noSummary: Set<String> = []
     private var results: [String: String] = [:]
     private var errors: [String: String] = [:]
@@ -108,6 +110,7 @@ final class AppModel: ObservableObject {
         summaryHint = Self.summaryHint(loaded)
         speakers = loaded.speakers
         autoUpdate = loadError == nil && loaded.autoUpdate
+        callDetection = loadError == nil && loaded.callDetection
         message = loadError
         refresh()
         Notifier.shared.setup()
@@ -120,6 +123,7 @@ final class AppModel: ObservableObject {
         termSource = term
         setupHotkey()
         setupServer()
+        setupCallWatcher()
         setupUpdates()
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.lastWorkFinished = Date() }
@@ -155,6 +159,13 @@ final class AppModel: ObservableObject {
         } catch {
             message = error.localizedDescription
         }
+    }
+
+    private func setupCallWatcher() {
+        let watcher = CallWatcher(isRecording: { [weak self] in self?.isRecording ?? false },
+                                  onStart: { [weak self] in self?.startFromPrompt() })
+        watcher.setEnabled(callDetection)
+        callWatcher = watcher
     }
 
     private func setupUpdates() {
@@ -289,6 +300,7 @@ final class AppModel: ObservableObject {
         if isPickingFolder || isConfirmingQuit || appDelegate?.isPanelOpen == true || NSApp.modalWindow != nil {
             return "Версия \(version) установится, когда панель закроется"
         }
+        if callWatcher?.isPromptVisible == true { return "Версия \(version) установится после звонка" }
         if !title.isEmpty { return "Версия \(version) установится, когда поле названия будет пустым" }
         let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
         let sinceWork = lastWorkFinished.map { Date().timeIntervalSince($0) }
@@ -381,6 +393,28 @@ final class AppModel: ObservableObject {
 
     private func update<T: Equatable>(_ keyPath: ReferenceWritableKeyPath<AppModel, T>, _ value: T) {
         if self[keyPath: keyPath] != value { self[keyPath: keyPath] = value }
+    }
+
+    func setCallDetection(_ value: Bool) {
+        do {
+            config = try Config.update { $0.callDetection = value }
+        } catch {
+            message = "Не удалось сохранить конфиг: \(error.localizedDescription)"
+            return
+        }
+        callDetection = value
+        callWatcher?.setEnabled(value)
+    }
+
+    func startFromPrompt() {
+        guard !isRecording, !isBusy else { return }
+        Task {
+            do {
+                try await startRecording(title: title, noSummary: false, speakers: nil)
+            } catch {
+                message = error.localizedDescription
+            }
+        }
     }
 
     func toggleRecording() {
@@ -549,6 +583,10 @@ final class AppModel: ObservableObject {
         update(\.summaryChoice, Self.summaryChoice(fresh))
         update(\.summaryHint, Self.summaryHint(fresh))
         if fresh.autoUpdate != autoUpdate { applyAutoUpdate(fresh.autoUpdate) }
+        if fresh.callDetection != callDetection {
+            callDetection = fresh.callDetection
+            callWatcher?.setEnabled(fresh.callDetection)
+        }
         if !isRecording { update(\.speakers, fresh.speakers) }
         update(\.outputDirDisplay, (fresh.outputDir as NSString).abbreviatingWithTildeInPath)
     }
