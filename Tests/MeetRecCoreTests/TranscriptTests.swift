@@ -133,6 +133,11 @@ extension AllTests {
             #expect(throws: MeetRecError.self) { try config.set(key: "nope", value: "1") }
             #expect(throws: MeetRecError.self) { try config.set(key: "hotkey", value: "r") }
             #expect(Config().engine == "whisper.cpp" && Config().outputDir == "~/Documents/MeetRec")
+            #expect(Config().callDetection)
+            try config.set(key: "callDetection", value: "off")
+            #expect(!config.callDetection)
+            #expect(throws: MeetRecError.self) { try config.set(key: "callDetection", value: "maybe") }
+            #expect(Config.keys.contains("callDetection"))
         }
 
         @Test func resolvesBinaryFallback() {
