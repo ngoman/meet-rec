@@ -42,6 +42,28 @@ extension AllTests {
             #expect(tick(&d, 17) == .show(["Zoom"]))
         }
 
+        @Test func hidesAfterLongGap() {
+            var d = CallDetector()
+            _ = tick(&d, 0)
+            #expect(tick(&d, 5) == .show(["Zoom"]))
+            #expect(tick(&d, 400, active: false) == .hide)
+            #expect(!d.isShowing)
+            #expect(tick(&d, 402, active: false) == nil)
+            #expect(tick(&d, 402) == nil)
+            #expect(tick(&d, 407) == .show(["Zoom"]))
+        }
+
+        @Test func inCallTracksCallLifetime() {
+            var d = CallDetector()
+            #expect(!d.inCall)
+            _ = tick(&d, 0)
+            #expect(d.inCall)
+            _ = tick(&d, 299, active: false)
+            #expect(d.inCall)
+            _ = tick(&d, 300, active: false)
+            #expect(!d.inCall)
+        }
+
         @Test func dismissLastsUntilCallEnds() {
             var d = CallDetector()
             _ = tick(&d, 0)

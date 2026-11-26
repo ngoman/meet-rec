@@ -300,7 +300,7 @@ final class AppModel: ObservableObject {
         if isPickingFolder || isConfirmingQuit || appDelegate?.isPanelOpen == true || NSApp.modalWindow != nil {
             return "Версия \(version) установится, когда панель закроется"
         }
-        if callWatcher?.isPromptVisible == true { return "Версия \(version) установится после звонка" }
+        if callWatcher?.isInCall == true || callWatcher?.isPromptVisible == true { return "Версия \(version) установится после звонка" }
         if !title.isEmpty { return "Версия \(version) установится, когда поле названия будет пустым" }
         let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: CGEventType(rawValue: ~0)!)
         let sinceWork = lastWorkFinished.map { Date().timeIntervalSince($0) }

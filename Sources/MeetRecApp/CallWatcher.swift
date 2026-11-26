@@ -11,9 +11,11 @@ final class CallWatcher {
     private var timer: DispatchSourceTimer?
     private var lastActive = false
     private var lastNames: [String] = []
+    private var lastCLIRecording = false
     private let queue = DispatchQueue(label: "local.meetrec.callwatcher", qos: .utility)
 
     var isPromptVisible: Bool { panel.isVisible }
+    var isInCall: Bool { enabled && detector.inCall }
 
     init(isRecording: @escaping () -> Bool, onStart: @escaping () -> Void) {
         self.isRecording = isRecording
@@ -39,6 +41,7 @@ final class CallWatcher {
             detector = CallDetector()
             lastActive = false
             lastNames = []
+            lastCLIRecording = false
             startTimer()
         } else {
             timer?.cancel()
@@ -59,32 +62,30 @@ final class CallWatcher {
             guard let users = MicUsage.current() else { return }
             let names = MicUsage.names(users)
             let active = !users.isEmpty
+            let cli = active && SessionStore.list().contains { $0.state == .recording && $0.isBusy }
             DispatchQueue.main.async {
-                MainActor.assumeIsolated { self?.sample(active: active, names: names) }
+                MainActor.assumeIsolated { self?.sample(active: active, names: names, cli: cli) }
             }
         }
         timer.resume()
         self.timer = timer
     }
 
-    private func sample(active: Bool, names: [String]) {
+    private func sample(active: Bool, names: [String], cli: Bool) {
         guard enabled else { return }
         lastActive = active
         lastNames = names
+        lastCLIRecording = cli
         evaluate()
     }
 
     private func evaluate() {
-        let recording = isRecording() || (lastActive && cliRecording())
+        let recording = isRecording() || lastCLIRecording
         let action = detector.update(now: Date(), active: lastActive, names: lastNames, recording: recording, enabled: enabled)
         switch action {
         case .show(let names): panel.show(names: names)
         case .hide: panel.hide()
         case nil: break
         }
-    }
-
-    private func cliRecording() -> Bool {
-        SessionStore.list().contains { $0.state == .recording && $0.isBusy }
     }
 }

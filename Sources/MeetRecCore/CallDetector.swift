@@ -11,6 +11,7 @@ public struct CallDetector {
     private var handled = false
     private var shownNames: [String] = []
     public private(set) var isShowing = false
+    public var inCall: Bool { lastActive != nil }
 
     public init(promptDelay: TimeInterval = 5, hideDelay: TimeInterval = 5, callEnd: TimeInterval = 300) {
         self.promptDelay = promptDelay
@@ -32,7 +33,7 @@ public struct CallDetector {
         if recording && (active || lastActive != nil) { handled = true }
 
         if isShowing {
-            let micFree = !active && lastActive.map { now.timeIntervalSince($0) >= hideDelay } == true
+            let micFree = !active && (lastActive.map { now.timeIntervalSince($0) >= hideDelay } ?? true)
             if !enabled || recording || handled || micFree {
                 isShowing = false
                 return .hide
