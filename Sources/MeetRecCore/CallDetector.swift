@@ -13,7 +13,7 @@ public struct CallDetector {
     public private(set) var isShowing = false
     public var inCall: Bool { lastActive != nil }
 
-    public init(promptDelay: TimeInterval = 5, hideDelay: TimeInterval = 5, callEnd: TimeInterval = 300) {
+    public init(promptDelay: TimeInterval = 5, hideDelay: TimeInterval = 5, callEnd: TimeInterval = 30) {
         self.promptDelay = promptDelay
         self.hideDelay = hideDelay
         self.callEnd = callEnd
@@ -21,6 +21,10 @@ public struct CallDetector {
 
     public mutating func update(now: Date, active: Bool, names: [String], recording: Bool, enabled: Bool) -> Action? {
         if active {
+            if let last = lastActive, now.timeIntervalSince(last) >= callEnd {
+                handled = false
+                holdStart = now
+            }
             if holdStart == nil { holdStart = now }
             lastActive = now
         } else {

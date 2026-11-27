@@ -36,6 +36,7 @@ private struct CallPromptView: View {
         .padding(14)
         .frame(width: 320, alignment: .leading)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        .environment(\.controlActiveState, .key)
     }
 
     private var subtitle: String {
@@ -72,7 +73,7 @@ final class CallPromptPanel {
         hosting.layoutSubtreeIfNeeded()
         let size = hosting.fittingSize
         window.setContentSize(size)
-        if let frame = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame {
+        if let frame = (NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main ?? NSScreen.screens.first)?.visibleFrame {
             window.setFrameTopLeftPoint(NSPoint(x: frame.maxX - size.width - 12, y: frame.maxY - 12))
         }
         window.orderFrontRegardless()

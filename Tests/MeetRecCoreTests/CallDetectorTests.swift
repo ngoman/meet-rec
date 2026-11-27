@@ -53,14 +53,23 @@ extension AllTests {
             #expect(tick(&d, 407) == .show(["Zoom"]))
         }
 
+        @Test func newCallAfterGapStartingActive() {
+            var d = CallDetector()
+            _ = tick(&d, 0)
+            #expect(tick(&d, 5) == .show(["Zoom"]))
+            d.dismiss()
+            #expect(tick(&d, 50) == nil)
+            #expect(tick(&d, 55) == .show(["Zoom"]))
+        }
+
         @Test func inCallTracksCallLifetime() {
             var d = CallDetector()
             #expect(!d.inCall)
             _ = tick(&d, 0)
             #expect(d.inCall)
-            _ = tick(&d, 299, active: false)
+            _ = tick(&d, 29, active: false)
             #expect(d.inCall)
-            _ = tick(&d, 300, active: false)
+            _ = tick(&d, 30, active: false)
             #expect(!d.inCall)
         }
 
@@ -71,15 +80,15 @@ extension AllTests {
             d.dismiss()
             #expect(!d.isShowing)
             #expect(tick(&d, 7) == nil)
-            for s in stride(from: 10.0, through: 200.0, by: 10.0) {
+            for s in stride(from: 10.0, through: 25.0, by: 5.0) {
                 #expect(tick(&d, s, active: false) == nil)
             }
-            #expect(tick(&d, 250) == nil)
-            #expect(tick(&d, 260) == nil)
-            #expect(tick(&d, 261, active: false) == nil)
-            #expect(tick(&d, 561, active: false) == nil)
-            #expect(tick(&d, 600) == nil)
-            #expect(tick(&d, 605) == .show(["Zoom"]))
+            #expect(tick(&d, 28) == nil)
+            #expect(tick(&d, 30) == nil)
+            #expect(tick(&d, 31, active: false) == nil)
+            #expect(tick(&d, 61, active: false) == nil)
+            #expect(tick(&d, 70) == nil)
+            #expect(tick(&d, 75) == .show(["Zoom"]))
         }
 
         @Test func recordingHidesAndHandlesCall() {
