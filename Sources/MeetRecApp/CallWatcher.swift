@@ -12,7 +12,6 @@ final class CallWatcher {
     private var lastActive = false
     private var lastNames: [String] = []
     private var lastCLIRecording = false
-    private var wakeObserver: NSObjectProtocol?
     private let queue = DispatchQueue(label: "local.meetrec.callwatcher", qos: .utility)
 
     var isPromptVisible: Bool { panel.isVisible }
@@ -33,7 +32,7 @@ final class CallWatcher {
                 detector.dismiss()
                 panel.hide()
             })
-        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.enabled else { return }
                 self.panel.hide()

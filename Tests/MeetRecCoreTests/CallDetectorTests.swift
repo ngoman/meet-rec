@@ -63,6 +63,23 @@ extension AllTests {
             }
         }
 
+        @Test func pollGapKeepsDismiss() {
+            var d = CallDetector()
+            _ = tick(&d, 0)
+            #expect(tick(&d, 5) == .show(["Zoom"]))
+            d.dismiss()
+            #expect(tick(&d, 50) == nil)
+            #expect(tick(&d, 55) == nil)
+        }
+
+        @Test func recordingDuringShortReleaseHandlesCall() {
+            var d = CallDetector()
+            _ = tick(&d, 0)
+            #expect(tick(&d, 2, active: false, recording: true) == nil)
+            #expect(tick(&d, 4) == nil)
+            #expect(tick(&d, 10) == nil)
+        }
+
         @Test func inCallTracksCallLifetime() {
             var d = CallDetector()
             #expect(!d.inCall)
