@@ -7,6 +7,18 @@ private final class FirstMouseHostingView<Content: View>: NSHostingView<Content>
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
+private struct AccentButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 13))
+            .foregroundStyle(Color.white)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 22)
+            .background(Color(nsColor: .controlAccentColor), in: RoundedRectangle(cornerRadius: 6))
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
+}
+
 private final class PromptState: ObservableObject {
     @Published var names: [String] = []
 }
@@ -29,14 +41,13 @@ private struct CallPromptView: View {
                 Spacer(minLength: 0)
             }
             HStack {
-                Button("Начать запись", action: onStart).buttonStyle(.borderedProminent)
+                Button("Начать запись", action: onStart).buttonStyle(AccentButtonStyle())
                 Button("Отклонить", action: onDismiss)
             }
         }
         .padding(14)
         .frame(width: 320, alignment: .leading)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-        .environment(\.controlActiveState, .key)
     }
 
     private var subtitle: String {
@@ -73,7 +84,8 @@ final class CallPromptPanel {
         hosting.layoutSubtreeIfNeeded()
         let size = hosting.fittingSize
         window.setContentSize(size)
-        if let frame = (NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main ?? NSScreen.screens.first)?.visibleFrame {
+        let screen = window.isVisible ? window.screen : nil
+        if let frame = (screen ?? NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) } ?? NSScreen.main ?? NSScreen.screens.first)?.visibleFrame {
             window.setFrameTopLeftPoint(NSPoint(x: frame.maxX - size.width - 12, y: frame.maxY - 12))
         }
         window.orderFrontRegardless()

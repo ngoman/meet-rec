@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import MeetRecCore
 
 @MainActor
@@ -12,6 +12,7 @@ final class CallWatcher {
     private var lastActive = false
     private var lastNames: [String] = []
     private var lastCLIRecording = false
+    private var wakeObserver: NSObjectProtocol?
     private let queue = DispatchQueue(label: "local.meetrec.callwatcher", qos: .utility)
 
     var isPromptVisible: Bool { panel.isVisible }
@@ -32,16 +33,20 @@ final class CallWatcher {
                 detector.dismiss()
                 panel.hide()
             })
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.enabled else { return }
+                self.panel.hide()
+                self.resetState()
+            }
+        }
     }
 
     func setEnabled(_ value: Bool) {
         guard value != enabled else { return }
         enabled = value
         if value {
-            detector = CallDetector()
-            lastActive = false
-            lastNames = []
-            lastCLIRecording = false
+            resetState()
             startTimer()
         } else {
             timer?.cancel()
@@ -50,13 +55,20 @@ final class CallWatcher {
         }
     }
 
+    private func resetState() {
+        detector = CallDetector()
+        lastActive = false
+        lastNames = []
+        lastCLIRecording = false
+    }
+
     func recordingChanged() {
         guard enabled else { return }
         evaluate()
     }
 
     private func startTimer() {
-        let timer = DispatchSource.makeTimerSource(queue: queue)
+        let timer = DispatchSource.makeTimerSource(flags: .strict, queue: queue)
         timer.schedule(deadline: .now(), repeating: 2, leeway: .milliseconds(500))
         timer.setEventHandler { [weak self] in
             guard let users = MicUsage.current() else { return }

@@ -53,13 +53,14 @@ extension AllTests {
             #expect(tick(&d, 407) == .show(["Zoom"]))
         }
 
-        @Test func newCallAfterGapStartingActive() {
+        @Test func dismissHoldsThroughLongCall() {
             var d = CallDetector()
             _ = tick(&d, 0)
             #expect(tick(&d, 5) == .show(["Zoom"]))
             d.dismiss()
-            #expect(tick(&d, 50) == nil)
-            #expect(tick(&d, 55) == .show(["Zoom"]))
+            for s in stride(from: 7.0, through: 121.0, by: 2.0) {
+                #expect(tick(&d, s) == nil)
+            }
         }
 
         @Test func inCallTracksCallLifetime() {
@@ -84,9 +85,9 @@ extension AllTests {
                 #expect(tick(&d, s, active: false) == nil)
             }
             #expect(tick(&d, 28) == nil)
-            #expect(tick(&d, 30) == nil)
-            #expect(tick(&d, 31, active: false) == nil)
-            #expect(tick(&d, 61, active: false) == nil)
+            #expect(tick(&d, 34) == nil)
+            #expect(tick(&d, 35, active: false) == nil)
+            #expect(tick(&d, 65, active: false) == nil)
             #expect(tick(&d, 70) == nil)
             #expect(tick(&d, 75) == .show(["Zoom"]))
         }

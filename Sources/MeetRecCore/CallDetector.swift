@@ -21,10 +21,6 @@ public struct CallDetector {
 
     public mutating func update(now: Date, active: Bool, names: [String], recording: Bool, enabled: Bool) -> Action? {
         if active {
-            if let last = lastActive, now.timeIntervalSince(last) >= callEnd {
-                handled = false
-                holdStart = now
-            }
             if holdStart == nil { holdStart = now }
             lastActive = now
         } else {
