@@ -98,7 +98,7 @@ git tag v1.2.3 && git push origin v1.2.3
 
 Установщик кладет в `~/Library/Application Support/MeetRec/`:
 
-- `sherpa-onnx/` релиз sherpa-onnx 2.0.1 (бинарь и библиотеки) с проверкой sha256 архива;
+- `sherpa-onnx/` релиз sherpa-onnx 2.0.4 (бинарь и библиотеки) с проверкой sha256 архива;
 - `models/sherpa-onnx-pyannote-segmentation-3-0.onnx` модель сегментации pyannote 3.0;
 - `models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx` модель голосовых эмбеддингов 3D-Speaker CAM++ (китайский и английский, на русской речи работает как мультиязычная).
 
