@@ -149,7 +149,7 @@ git tag v1.2.3 && git push origin v1.2.3
 | `diarizationBin` | `.../sherpa-onnx/bin/sherpa-onnx-offline-speaker-diarization` | бинарь различения собеседников |
 | `segmentationModel` | `.../models/sherpa-onnx-pyannote-segmentation-3-0.onnx` | модель сегментации |
 | `embeddingModel` | `.../models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx` | модель голосовых эмбеддингов |
-| `clusterThreshold` | `0.5` | порог кластеризации при `speakers` = `auto`: меньше значение, больше собеседников |
+| `clusterThreshold` | `0.9` | порог кластеризации при `speakers` = `auto`: меньше значение, больше собеседников; сохраненное прежними версиями значение 0.5 при обновлении заменяется на 0.9 |
 | `speakers` | `1` | число собеседников: `1`-`6` или `auto` |
 | `summary` | `true` | делать саммари |
 | `summaryProvider` | `claude` | `claude` или `codex` |
@@ -161,6 +161,7 @@ git tag v1.2.3 && git push origin v1.2.3
 | `hotkey` | `ctrl+opt+cmd+r` | модификаторы `ctrl`, `opt`, `cmd`, `shift` и буква или цифра через `+`; применяется после перезапуска приложения |
 | `autoUpdate` | `true` | автоматически ставить обновления с GitHub Releases; проверка раз в сутки идет и при `false`, ключ управляет только автоматической установкой |
 | `callDetection` | `true` | предлагать запись, когда другое приложение включило микрофон |
+| `configVersion` | `1` | служебный: версия формата настроек, менять не нужно |
 
 Если указанного бинаря нет, он ищется в `/opt/homebrew/bin` и `/usr/local/bin`; для `claude` еще в `~/.local/bin` и `~/.claude/local`, для `codex` еще в `~/.local/bin`, `~/.npm-global/bin`, `~/.volta/bin` и `~/.bun/bin`, для openai-whisper в `~/Library/Python/*/bin`. Найденный путь в конфиг не записывается.
 

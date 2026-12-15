@@ -15,7 +15,7 @@ public struct Config: Codable {
     public var diarizationBin = "~/Library/Application Support/MeetRec/sherpa-onnx/bin/sherpa-onnx-offline-speaker-diarization"
     public var segmentationModel = "~/Library/Application Support/MeetRec/models/sherpa-onnx-pyannote-segmentation-3-0.onnx"
     public var embeddingModel = "~/Library/Application Support/MeetRec/models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx"
-    public var clusterThreshold = 0.5
+    public var clusterThreshold = 0.9
     public var speakers = "1"
     public var summary = true
     public var summaryProvider = "claude"
@@ -27,6 +27,7 @@ public struct Config: Codable {
     public var hotkey = "ctrl+opt+cmd+r"
     public var autoUpdate = true
     public var callDetection = true
+    public var configVersion = 1
 
     public init() {}
 
@@ -161,7 +162,11 @@ public struct Config: Codable {
         }
         let defaults = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Config())) as? [String: Any] ?? [:]
         let user = try JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any] ?? [:]
-        let merged = defaults.merging(user) { $1 }
+        var merged = defaults.merging(user) { $1 }
+        if (user["configVersion"] as? Int ?? 0) < 1 {
+            if user["clusterThreshold"] as? Double == 0.5 { merged["clusterThreshold"] = defaults["clusterThreshold"] }
+            merged["configVersion"] = defaults["configVersion"]
+        }
         return try JSONDecoder().decode(Config.self, from: JSONSerialization.data(withJSONObject: merged))
     }
 

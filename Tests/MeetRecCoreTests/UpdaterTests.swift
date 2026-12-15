@@ -140,6 +140,35 @@ extension AllTests {
             #expect(!(try Config.load().autoUpdate))
         }
 
+        @Test func clusterThresholdMigration() throws {
+            #expect(Config().clusterThreshold == 0.9)
+            #expect(Config().configVersion == 1)
+            let support = tempURL("cfg")
+            setenv("MEETREC_SUPPORT_DIR", support.path, 1)
+            defer {
+                unsetenv("MEETREC_SUPPORT_DIR")
+                try? FileManager.default.removeItem(at: support)
+            }
+            let file = support.appendingPathComponent("config.json")
+            #expect(try Config.load().clusterThreshold == 0.9)
+            #expect(try String(contentsOf: file, encoding: .utf8).contains("\"configVersion\" : 1"))
+            try Data(#"{"clusterThreshold":0.5}"#.utf8).write(to: file)
+            #expect(try Config.load().clusterThreshold == 0.9)
+            #expect(try String(contentsOf: file, encoding: .utf8) == #"{"clusterThreshold":0.5}"#)
+            try Data(#"{"clusterThreshold":0.5,"configVersion":0}"#.utf8).write(to: file)
+            let zero = try Config.load()
+            #expect(zero.clusterThreshold == 0.9 && zero.configVersion == 1)
+            var fresh = Config()
+            #expect(throws: MeetRecError.self) { try fresh.set(key: "configVersion", value: "1") }
+            try Data(#"{"clusterThreshold":0.7}"#.utf8).write(to: file)
+            #expect(try Config.load().clusterThreshold == 0.7)
+            try Data(#"{"clusterThreshold":0.5,"configVersion":1}"#.utf8).write(to: file)
+            #expect(try Config.load().clusterThreshold == 0.5)
+            try Data(#"{"clusterThreshold":0.5}"#.utf8).write(to: file)
+            _ = try Config.update { try $0.set(key: "clusterThreshold", value: "0.5") }
+            #expect(try Config.load().clusterThreshold == 0.5)
+        }
+
         @Test func controlResponseUpdateFields() throws {
             var response = ControlResponse()
             response.version = "1.2.3"
